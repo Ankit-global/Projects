@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Case Study: AI Meeting Summarizer with SharePoint and Planner</title>
+<style>
+  :root{
+    --navy:#0B1F3A; --navy2:#13325C; --ink:#1B2430; --muted:#5B6675; --line:#E3E8EF;
+    --bg:#F5F7FA; --card:#FFFFFF;
+    --ai:#6D4AFF; --ai-bg:#F1EDFF;
+    --pa:#0F6CBD; --pa-bg:#E8F1FB;
+    --m365:#0E8A6B; --m365-bg:#E6F5F0;
+    --warn:#C2410C; --warn-bg:#FDF0E8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg)}
+  body{font-family:Inter,"Liberation Sans",Arial,sans-serif;color:var(--ink);width:1240px;-webkit-font-smoothing:antialiased}
+  .page{width:1240px;padding:0 0 28px}
+
+  /* Header */
+  header{background:linear-gradient(120deg,var(--navy) 0%,var(--navy2) 100%);color:#fff;padding:40px 52px 36px;position:relative;overflow:hidden}
+  header:after{content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;border-radius:50%;
+    background:radial-gradient(circle,rgba(109,74,255,.35),rgba(109,74,255,0) 70%)}
+  .kicker{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#9FC2EA;font-weight:600}
+  h1{font-family:"Inter Display",Inter,sans-serif;font-size:42px;line-height:1.12;font-weight:800;margin:12px 0 12px;max-width:900px;letter-spacing:-.01em}
+  .sub{font-size:18px;line-height:1.5;color:#D3E1F2;max-width:860px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;position:relative;z-index:1}
+  .chip{font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#fff}
+
+  .wrap{padding:0 52px}
+  .sec-title{font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--muted);margin:30px 0 12px;display:flex;align-items:center;gap:10px}
+  .sec-title:after{content:"";flex:1;height:1px;background:var(--line)}
+
+  /* Three intro cards */
+  .three{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 22px 20px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .card .label{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+  .dot{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:15px;font-weight:800;color:#fff}
+  .card p{font-size:15px;line-height:1.55;color:#323C49;margin-top:12px}
+  .card ul{margin-top:12px;list-style:none}
+  .card li{font-size:14.5px;line-height:1.45;color:#323C49;padding-left:18px;position:relative;margin-bottom:7px}
+  .card li:before{content:"";position:absolute;left:2px;top:8px;width:7px;height:7px;border-radius:2px;background:currentColor;opacity:.55}
+  .c-bs .label{color:var(--navy2)} .c-bs .dot{background:var(--navy2)}
+  .c-ob .label{color:var(--pa)} .c-ob .dot{background:var(--pa)}
+  .c-pr .label{color:var(--warn)} .c-pr .dot{background:var(--warn)}
+  .c-pr li:before{background:var(--warn)}
+
+  /* Diagram */
+  .diagram{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 10px}
+  .legend{display:flex;gap:18px;font-size:12.5px;color:var(--muted);font-weight:600;padding:4px 6px 0}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+
+  /* Lower grid */
+  .two{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}
+  .feat{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .f{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .f b{display:block;font-size:14.5px;margin-bottom:4px;color:var(--ink)}
+  .f span{font-size:13.5px;line-height:1.45;color:var(--muted)}
+  .outcomes{background:var(--navy);color:#fff;border-radius:14px;padding:20px 22px}
+  .o{display:flex;gap:14px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+  .o:last-child{border-bottom:0}
+  .o .n{flex:0 0 34px;height:34px;border-radius:9px;background:rgba(255,255,255,.1);display:grid;place-items:center;font-weight:800;color:#8FE3C8;font-size:15px}
+  .o b{display:block;font-size:15px}
+  .o span{font-size:13.5px;color:#C5D3E6;line-height:1.45}
+
+  .strip{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .box h4{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--navy2);margin-bottom:10px}
+  .box p,.box li{font-size:13.5px;line-height:1.5;color:#3A4452}
+  .box ul{list-style:none}
+  .box li{padding-left:16px;position:relative;margin-bottom:5px}
+  .box li:before{content:"";position:absolute;left:0;top:7px;width:6px;height:6px;border-radius:50%;background:var(--m365)}
+  .stack{display:flex;flex-wrap:wrap;gap:8px}
+  .stack em{font-style:normal;font-size:13px;font-weight:600;padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:#FAFBFC}
+  .stack em.ai{color:var(--ai);background:var(--ai-bg);border-color:#DCD3FF}
+  .stack em.pa{color:var(--pa);background:var(--pa-bg);border-color:#CFE2F6}
+  .stack em.m{color:var(--m365);background:var(--m365-bg);border-color:#C7EADF}
+
+  footer{margin:26px 52px 0;padding-top:16px;border-top:1px solid var(--line)}
+  footer .tag{display:block;margin-top:8px}
+  footer .who b{font-size:16px}
+  footer .who span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+  footer .tag{font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <div class="kicker">Case Study &middot; AI Agent + Microsoft Power Automate</div>
+  <h1>AI Meeting Summarizer: transcripts filed in SharePoint, actions in Planner, team notified</h1>
+  <div class="sub">Every recorded meeting becomes a one-page PDF summary stored in SharePoint, a set of assigned Planner tasks and a Teams / email notification, with no manual note-taking in between.</div>
+  <div class="chips">
+    <div class="chip">Claude AI Agent (scheduled)</div>
+    <div class="chip">Power Automate</div>
+    <div class="chip">SharePoint Online</div>
+    <div class="chip">Microsoft Planner</div>
+    <div class="chip">Microsoft Teams</div>
+    <div class="chip">Outlook</div>
+    <div class="chip">Plaud voice recorder</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="three">
+    <div class="card c-bs">
+      <div class="label"><div class="dot">1</div>Business Statement</div>
+      <p>Meetings were being recorded, but the value stayed locked inside long transcripts. Decisions, owners and deadlines had to be pulled out by hand, so follow-up depended on whoever took notes that day and where they chose to save them.</p>
+    </div>
+    <div class="card c-ob">
+      <div class="label"><div class="dot">2</div>Objective</div>
+      <ul>
+        <li>Turn each recording into a consistent, decision-focused summary automatically.</li>
+        <li>Store every summary as a PDF in one governed SharePoint library.</li>
+        <li>Create action items as Planner tasks with owner, due date and priority.</li>
+        <li>Notify the right people the moment the summary is ready.</li>
+      </ul>
+    </div>
+    <div class="card c-pr">
+      <div class="label"><div class="dot">3</div>Problem Solved</div>
+      <ul>
+        <li>Replaying recordings or reading full transcripts to find what was decided.</li>
+        <li>Action items copied by hand, often without owners or dates, and then lost.</li>
+        <li>Summaries in different formats, scattered across inboxes and personal drives.</li>
+        <li>No single, searchable record of past meetings.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sec-title">Solution Architecture &amp; Process Flow</div>
+  <div class="diagram">
+    <svg width="1100" height="430" viewBox="0 0 1100 430" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#8A96A8"/>
+        </marker>
+        <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#101828" flood-opacity=".08"/></filter>
+      </defs>
+
+      <!-- lane backgrounds -->
+      <rect x="0" y="0" width="1100" height="430" rx="10" fill="#FBFCFE"/>
+      <text x="14" y="22" font-size="11" font-weight="700" fill="#8A96A8" letter-spacing="1.5">CAPTURE</text>
+      <text x="196" y="22" font-size="11" font-weight="700" fill="#6D4AFF" letter-spacing="1.5">AI LAYER</text>
+      <text x="472" y="22" font-size="11" font-weight="700" fill="#0F6CBD" letter-spacing="1.5">POWER AUTOMATE LAYER</text>
+      <text x="770" y="22" font-size="11" font-weight="700" fill="#0E8A6B" letter-spacing="1.5">MICROSOFT 365 OUTCOMES</text>
+      <line x1="180" y1="10" x2="180" y2="340" stroke="#E3E8EF" stroke-dasharray="4 4"/>
+      <line x1="456" y1="10" x2="456" y2="340" stroke="#E3E8EF" stroke-dasharray="4 4"/>
+      <line x1="754" y1="10" x2="754" y2="340" stroke="#E3E8EF" stroke-dasharray="4 4"/>
+
+      <!-- 1 Recording -->
+      <g filter="url(#sh)">
+        <rect x="14" y="128" width="150" height="104" rx="12" fill="#fff" stroke="#CBD3DE"/>
+      </g>
+      <circle cx="36" cy="150" r="12" fill="#1B2430"/><text x="36" y="154.5" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">1</text>
+      <text x="54" y="155" font-size="14" font-weight="700" fill="#1B2430">Meeting</text>
+      <text x="26" y="180" font-size="12" fill="#5B6675">Recorded on Plaud;</text>
+      <text x="26" y="196" font-size="12" fill="#5B6675">transcript generated</text>
+      <text x="26" y="212" font-size="12" fill="#5B6675">automatically</text>
+
+      <!-- 2 AI Agent -->
+      <g filter="url(#sh)">
+        <rect x="196" y="98" width="244" height="164" rx="12" fill="#F1EDFF" stroke="#C9BBFF"/>
+      </g>
+      <circle cx="218" cy="120" r="12" fill="#6D4AFF"/><text x="218" y="124.5" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">2</text>
+      <text x="236" y="125" font-size="14" font-weight="700" fill="#3B23A8">Scheduled AI Agent</text>
+      <text x="210" y="150" font-size="12" fill="#3F3A5C">&#8226; Picks up new recordings only</text>
+      <text x="210" y="168" font-size="12" fill="#3F3A5C">&#8226; Reads the full transcript</text>
+      <text x="210" y="186" font-size="12" fill="#3F3A5C">&#8226; Classifies: meeting or to-do memo</text>
+      <text x="210" y="204" font-size="12" fill="#3F3A5C">&#8226; Builds summary against a fixed</text>
+      <text x="220" y="220" font-size="12" fill="#3F3A5C">JSON schema + 1-page HTML layout</text>
+      <rect x="210" y="232" width="98" height="20" rx="5" fill="#fff" stroke="#C9BBFF"/>
+      <text x="259" y="246" font-size="11" font-weight="700" fill="#6D4AFF" text-anchor="middle">summary.json</text>
+      <rect x="316" y="232" width="110" height="20" rx="5" fill="#fff" stroke="#C9BBFF"/>
+      <text x="371" y="246" font-size="11" font-weight="700" fill="#6D4AFF" text-anchor="middle">summary.html</text>
+
+      <!-- 3a Flow PDF -->
+      <g filter="url(#sh)">
+        <rect x="472" y="48" width="268" height="118" rx="12" fill="#E8F1FB" stroke="#A9CBEE"/>
+      </g>
+      <circle cx="494" cy="70" r="12" fill="#0F6CBD"/><text x="494" y="74.5" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">3</text>
+      <text x="512" y="75" font-size="14" font-weight="700" fill="#0B4A85">Flow A: Document</text>
+      <text x="486" y="100" font-size="12" fill="#2C3E55">&#8226; Triggered when a new summary lands</text>
+      <text x="486" y="118" font-size="12" fill="#2C3E55">&#8226; Converts HTML summary to PDF</text>
+      <text x="486" y="136" font-size="12" fill="#2C3E55">&#8226; Saves PDF to the SharePoint library</text>
+      <text x="496" y="152" font-size="12" fill="#2C3E55">with meeting date and type</text>
+
+      <!-- 3b Flow Planner -->
+      <g filter="url(#sh)">
+        <rect x="472" y="196" width="268" height="118" rx="12" fill="#E8F1FB" stroke="#A9CBEE"/>
+      </g>
+      <circle cx="494" cy="218" r="12" fill="#0F6CBD"/><text x="494" y="222.5" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">4</text>
+      <text x="512" y="223" font-size="14" font-weight="700" fill="#0B4A85">Flow B: Actions</text>
+      <text x="486" y="248" font-size="12" fill="#2C3E55">&#8226; Parses the JSON action items</text>
+      <text x="486" y="266" font-size="12" fill="#2C3E55">&#8226; Creates a Planner task for each:</text>
+      <text x="496" y="282" font-size="12" fill="#2C3E55">title, assignee, due date, priority</text>
+      <text x="486" y="300" font-size="12" fill="#2C3E55">&#8226; Links back to the SharePoint PDF</text>
+
+      <!-- 4 Outcomes -->
+      <g filter="url(#sh)">
+        <rect x="770" y="48" width="160" height="118" rx="12" fill="#E6F5F0" stroke="#9FD8C5"/>
+      </g>
+      <text x="786" y="76" font-size="14" font-weight="700" fill="#0A5E49">SharePoint</text>
+      <text x="786" y="94" font-size="14" font-weight="700" fill="#0A5E49">Library</text>
+      <text x="786" y="118" font-size="12" fill="#2F5148">Every meeting PDF in</text>
+      <text x="786" y="134" font-size="12" fill="#2F5148">one searchable, shared,</text>
+      <text x="786" y="150" font-size="12" fill="#2F5148">permissioned place</text>
+
+      <g filter="url(#sh)">
+        <rect x="770" y="196" width="160" height="118" rx="12" fill="#E6F5F0" stroke="#9FD8C5"/>
+      </g>
+      <text x="786" y="224" font-size="14" font-weight="700" fill="#0A5E49">Planner Board</text>
+      <text x="786" y="248" font-size="12" fill="#2F5148">Tasks assigned to</text>
+      <text x="786" y="264" font-size="12" fill="#2F5148">owners with due dates</text>
+      <text x="786" y="280" font-size="12" fill="#2F5148">and priority, tracked</text>
+      <text x="786" y="296" font-size="12" fill="#2F5148">to completion</text>
+
+      <!-- 5 Notify -->
+      <g filter="url(#sh)">
+        <rect x="954" y="118" width="134" height="124" rx="12" fill="#0B1F3A"/>
+      </g>
+      <circle cx="976" cy="140" r="12" fill="#8FE3C8"/><text x="976" y="144.5" font-size="12" font-weight="800" fill="#0B1F3A" text-anchor="middle">5</text>
+      <text x="994" y="145" font-size="14" font-weight="700" fill="#fff">Notify</text>
+      <text x="968" y="170" font-size="12" fill="#C5D3E6">Teams message</text>
+      <text x="968" y="186" font-size="12" fill="#C5D3E6">with PDF link +</text>
+      <text x="968" y="202" font-size="12" fill="#C5D3E6">email summary</text>
+      <text x="968" y="218" font-size="12" fill="#C5D3E6">and task count</text>
+
+      <!-- arrows -->
+      <path d="M164 180 L192 180" stroke="#8A96A8" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+      <path d="M440 160 C455 160 452 107 468 107" stroke="#8A96A8" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+      <path d="M440 200 C455 200 452 255 468 255" stroke="#8A96A8" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+      <path d="M740 107 L766 107" stroke="#8A96A8" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+      <path d="M740 255 L766 255" stroke="#8A96A8" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+      <path d="M930 107 C944 107 938 150 950 150" stroke="#8A96A8" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+      <path d="M930 255 C944 255 938 210 950 210" stroke="#8A96A8" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+
+      <!-- control layer -->
+      <rect x="14" y="356" width="1074" height="60" rx="10" fill="#FDF6EC" stroke="#F2D3A8"/>
+      <text x="32" y="381" font-size="12" font-weight="800" fill="#9A4B0B" letter-spacing="1">RELIABILITY LAYER</text>
+      <text x="32" y="402" font-size="12.5" fill="#6B4A2A">Ledger tracks every recording and each output separately (pending / done / failed)</text>
+      <text x="575" y="381" font-size="12.5" fill="#6B4A2A">&#10003; No duplicates: each recording once</text>
+      <text x="575" y="402" font-size="12.5" fill="#6B4A2A">&#10003; Only failed steps retried (up to 5 attempts)</text>
+      <text x="880" y="381" font-size="12.5" fill="#6B4A2A">&#10003; Late transcripts retried for 6 h</text>
+      <text x="880" y="402" font-size="12.5" fill="#6B4A2A">&#10003; JSON validated before use</text>
+      <path d="M318 262 L318 352" stroke="#E0B47A" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/>
+    </svg>
+    <div class="legend">
+      <span><i style="background:#F1EDFF;border:1px solid #C9BBFF"></i>AI agent</span>
+      <span><i style="background:#E8F1FB;border:1px solid #A9CBEE"></i>Power Automate cloud flows</span>
+      <span><i style="background:#E6F5F0;border:1px solid #9FD8C5"></i>Microsoft 365 destination</span>
+      <span><i style="background:#FDF6EC;border:1px solid #F2D3A8"></i>Error handling and tracking</span>
+    </div>
+  </div>
+
+  <div class="two" style="margin-top:0">
+    <div>
+      <div class="sec-title">Key Features</div>
+      <div class="feat">
+        <div class="f"><b>Fixed JSON contract</b><span>TL;DR, key points, decisions, action items, open questions: every system downstream reads the same structure.</span></div>
+        <div class="f"><b>Real due dates</b><span>Phrases like "next Friday" are converted into actual dates using the meeting date.</span></div>
+        <div class="f"><b>Owner-aware tasks</b><span>Action items carry the named owner, so Planner tasks go to the right person.</span></div>
+        <div class="f"><b>Consulting-style PDF</b><span>One page: summary band, theme cards, decisions vs open questions, action matrix by owner.</span></div>
+        <div class="f"><b>Central SharePoint record</b><span>Summaries live in a shared library with metadata, inheriting site permissions and search.</span></div>
+        <div class="f"><b>Loosely coupled design</b><span>The AI and Power Automate meet only at the JSON file, so new consumers (CRM notes, Lists) plug in without touching the agent.</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="sec-title">Business Outcomes</div>
+      <div class="outcomes">
+        <div class="o"><div class="n">01</div><div><b>Zero manual note-taking</b><span>Recording in, summary, tasks and notification out.</span></div></div>
+        <div class="o"><div class="n">02</div><div><b>Action items never lost</b><span>Every commitment becomes an assigned Planner task with a date.</span></div></div>
+        <div class="o"><div class="n">03</div><div><b>Single source of truth</b><span>All meeting records in one SharePoint library, easy to search and audit.</span></div></div>
+        <div class="o"><div class="n">04</div><div><b>Faster follow-up</b><span>Stakeholders are notified in Teams as soon as the summary is filed.</span></div></div>
+        <div class="o"><div class="n">05</div><div><b>Reliable by design</b><span>Ledger-based tracking prevents duplicates and self-recovers from failures.</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-title">Technology &amp; Governance</div>
+  <div class="strip">
+    <div class="box">
+      <h4>Technology Stack</h4>
+      <div class="stack">
+        <em class="ai">Claude AI agent</em><em class="ai">JSON schema</em><em>Plaud transcripts</em>
+        <em class="pa">Power Automate cloud flows</em><em class="pa">HTML to PDF conversion</em><em class="pa">Planner connector</em>
+        <em class="m">SharePoint Online</em><em class="m">Microsoft Planner</em><em class="m">Microsoft Teams</em><em class="m">Outlook</em>
+      </div>
+    </div>
+    <div class="box">
+      <h4>Security &amp; Governance</h4>
+      <ul>
+        <li>Least-privilege access: read recordings, write to named library and plan only.</li>
+        <li>Transcript text treated as data: spoken "instructions" are summarised, never executed.</li>
+        <li>Documents inherit SharePoint permissions, versioning and retention.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="who"><b>Ankit Jajodia</b> &middot; Power Platform Consultant
+    <span>Microsoft Certified: AB-410 (Intelligent Applications Builder Associate) &middot; PL-300 &middot; PL-900</span></div>
+  <div class="tag">Designed, built and delivered end to end: architecture, AI agent instructions, JSON schema and Power Automate flows</div>
+</footer>
+
+</div>
+</body>
+</html>
